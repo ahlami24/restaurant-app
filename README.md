@@ -1,278 +1,203 @@
 # Restaurant Management API
 
-A RESTful backend API for managing a multi-restaurant food ordering platform. Built with **FastAPI** and **PostgreSQL**, the application provides authentication, role-based access control, restaurant and menu management, order processing, and delivery-person management.
+A REST API for a multi-restaurant food-ordering platform, built with **FastAPI** and **PostgreSQL**. The backend handles user authentication, restaurant membership and permissions, menus, order workflows, and delivery-person assignment.
 
-The project is designed around multiple user roles and restaurant ownership, with a centralized platform administrator responsible for managing the platform.
+This project focuses on practical backend engineering: relational data modeling, role-based access control, database constraints, migrations, and automated testing.
 
-## Features
+## Core Features
 
-### Authentication and User Management
-- User registration and authentication.
-- JWT-based authentication.
-- Secure password hashing.
-- Role-based access control.
-- Support for customers, restaurant owners, delivery personnel, and platform administrators.
-- User profile management.
+### Authentication and access control
+- User registration and login using phone number or email.
+- JWT bearer-token authentication.
+- Password hashing with Argon2 via `pwdlib`.
+- Role-based access for customers, platform administrators, and restaurant staff.
+- Restaurant memberships distinguish owners, managers, and delivery personnel.
 
-### Restaurant Management
-- Restaurant registration and management.
-- Restaurant owner assignment.
-- Restaurant activation and deactivation.
-- Restaurant-specific access control.
-- Platform administrator access to restaurant information and ownership details.
-- Database-level enforcement of one owner per restaurant.
+### Restaurant administration
+- Platform administrators can create restaurants, assign owners, and activate or deactivate restaurants.
+- Restaurant data and staff operations are scoped to the relevant restaurant.
+- Database constraints enforce one owner per restaurant.
+- A delivery person can be assigned to one restaurant at a time; the database enforces this rule.
 
-### Menu Management
-- Food item creation and management.
-- Restaurant-specific food menus.
-- Food categorization.
-- Food pricing and descriptions.
+### Menus and food items
+- Restaurant-specific food listings.
+- Create, update, and delete food items for authorized restaurant staff.
+- Browse active restaurant menus, including search, category, price filtering, and price sorting.
 
-### Order Management
-- Customer order creation.
-- Order item and quantity management.
-- Automatic order total calculation.
-- Order updates and status management.
-- Restaurant-specific order management.
-
-### Delivery Management
-- Delivery-person management.
-- Assignment of delivery personnel to restaurants.
-- Access control for delivery-related operations.
-- Support for delivery personnel working with multiple restaurants.
-
-### Database and Testing
-- PostgreSQL relational database.
-- SQLAlchemy ORM for database operations.
-- Alembic database migrations.
-- Automated tests with pytest.
-- Code quality checks with Ruff.
-- GitHub Actions continuous integration.
+### Orders and delivery
+- Customers can create orders and manage order items.
+- Order totals are calculated by the backend.
+- Restaurant staff can manage orders for their restaurant.
+- Delivery personnel can be assigned to orders and access their assigned delivery work.
+- Order status transitions are restricted by the actor's role and the order workflow.
 
 ## Technology Stack
 
-| Technology | Purpose |
+| Area | Tools |
 |---|---|
-| Python | Backend programming language |
-| FastAPI | REST API framework |
-| PostgreSQL | Relational database |
-| SQLAlchemy | Database ORM |
-| Alembic | Database migrations |
-| Pydantic | Data validation and serialization |
-| JWT | Authentication and access tokens |
-| pwdlib | Password hashing |
-| Uvicorn | ASGI application server |
-| pytest | Automated testing |
-| Ruff | Code linting and formatting |
-| GitHub Actions | Continuous integration |
+| Language and API | Python, FastAPI |
+| Database | PostgreSQL |
+| ORM and migrations | SQLAlchemy, Alembic |
+| Validation | Pydantic |
+| Authentication | JWT, pwdlib (Argon2) |
+| Testing | pytest, HTTPX |
+| Code quality | Ruff |
+| CI | GitHub Actions |
 
 ## Project Structure
 
-The backend follows a modular structure that separates API routes, database models, schemas, and business logic.
-
 ```text
 restaurant-app/
-│
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── backend/
 │   ├── app/
-│   │   ├── models/        # Database models
-│   │   ├── routes/        # API endpoints
-│   │   ├── schemas/       # Request and response schemas
-│   │   ├── services/      # Business logic
-│   │   ├── database.py    # Database configuration
-│   │   └── main.py        # FastAPI application entry point
-│   │
-│   ├── alembic/           # Database migrations
-│   ├── scripts/           # Administrative scripts
-│   ├── tests/             # Automated tests
+│   │   ├── models/
+│   │   ├── routes/
+│   │   ├── schemas/
+│   │   ├── services/
+│   │   ├── database.py
+│   │   └── main.py
+│   ├── alembic/
+│   ├── scripts/
+│   ├── tests/
 │   └── requirements.txt
-│
 ├── .env.example
 └── README.md
 ```
 
-## Getting Started
-
-Follow these instructions to set up the project locally.
+## Run Locally
 
 ### Prerequisites
-
-Make sure you have the following installed:
-
 - Python 3.10 or newer
 - PostgreSQL
 - Git
-- pip
 
-### 1. Clone the Repository
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/ahlami24/restaurant-app.git
-cd restaurant-app/backend
+cd restaurant-app
 ```
 
-### 2. Create a Virtual Environment
+### 2. Create and activate a virtual environment
+
+From the repository root:
 
 **Linux / macOS**
-
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+python3 -m venv backend/.venv
+source backend/.venv/bin/activate
 ```
 
 **Windows PowerShell**
-
 ```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
+py -m venv backend/.venv
+backend\.venv\Scripts\Activate.ps1
 ```
 
-### 3. Install Dependencies
+### 3. Install dependencies
 
 ```bash
-pip install -r requirements.txt
+pip install -r backend/requirements.txt
 ```
 
-### 4. Configure Environment Variables
+### 4. Configure environment variables
 
-Create a PostgreSQL database:
+Create a PostgreSQL database, for example:
 
 ```sql
 CREATE DATABASE restaurant_db;
 ```
 
-From the repository root, copy the example environment file:
+Copy the example environment file:
 
 ```bash
-cp ../.env.example ../.env
+cp .env.example .env
 ```
 
-Edit the .env file and replace the example database credentials with your actual PostgreSQL credentials. Set a strong, randomly generated secret key.
+Edit `.env` and set your PostgreSQL connection string and a strong, randomly generated secret key:
 
-**Important:** Never commit your `.env` file or expose database credentials and secret keys. The repository includes `.env.example` as a configuration reference.
+```env
+DATABASE_URL=postgresql+psycopg2://USER:PASSWORD@localhost:5432/restaurant_db
+SECRET_KEY=your_random_secret_key
+```
 
-### 5. Run Database Migrations
+Do not commit your real `.env` file or expose database credentials and secret keys.
 
-Make sure PostgreSQL is running and your environment variables are configured.
-
-From the `backend/` directory:
+### 5. Apply database migrations
 
 ```bash
+cd backend
 alembic upgrade head
 ```
 
-This applies all available database migrations and creates the required database schema.
-
-### 6. Start the Application
-
-Run the development server:
+### 6. Start the API
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-The API will be available at:
+The API will be available at `http://127.0.0.1:8000`.
 
-| Resource | URL |
-|---|---|
-| API Base URL | http://127.0.0.1:8000 |
-| Swagger UI | http://127.0.0.1:8000/docs |
-| ReDoc | http://127.0.0.1:8000/redoc |
+Interactive API documentation:
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- ReDoc: `http://127.0.0.1:8000/redoc`
 
-You can use Swagger UI to explore and interact with the available API endpoints.
+### 7. Create the initial platform administrator
 
-### 7. Create the Initial Platform Administrator
-
-The application provides a script for creating the initial platform administrator.
-
-From the `backend/` directory, run:
+From the `backend/` directory:
 
 ```bash
 python scripts/create_platform_admin.py
 ```
 
-Follow the script's prompts to create the administrator account.
+Follow the prompts to create the initial platform administrator account.
 
-## Running Tests
+## Run Tests
 
-The project uses pytest for automated testing.
-
-From the `backend/` directory:
+From the `backend/` directory, with the required test environment variables configured:
 
 ```bash
 python -m pytest -q
 ```
 
-To run tests with more detailed output:
-
-```bash
-python -m pytest -v
-```
-
 ## Code Quality
 
-Ruff is used to check code quality and import organization.
+From the `backend/` directory:
 
 ```bash
 ruff check .
+ruff format --check .
 ```
-
-To check and automatically fix supported linting issues:
-
-```bash
-ruff check --fix .
-```
-
-Review the proposed changes before committing them.
 
 ## Database Migrations
 
-Alembic manages database schema changes.
+Alembic manages schema changes.
 
-Apply all migrations:
+Apply migrations:
 
 ```bash
 alembic upgrade head
 ```
 
-Create a new migration:
+Generate a migration after changing the SQLAlchemy models:
 
 ```bash
-alembic revision --autogenerate -m "describe your changes"
+alembic revision --autogenerate -m "describe the schema change"
 ```
 
-Review generated migrations before applying them.
-
-## Security Considerations
-
-- Passwords are stored using secure password hashing.
-- Protected endpoints require valid authentication.
-- Role-based authorization restricts access to sensitive operations.
-- Database credentials and secret keys are stored in environment variables.
-- `.env` files must not be committed to version control.
-- Database constraints enforce important data integrity rules.
+Review generated migration files before applying them.
 
 ## Continuous Integration
 
-GitHub Actions is used to automatically verify changes through the project's CI workflow.
+The GitHub Actions workflow runs on pull requests targeting `main`. It installs the backend dependencies, runs the test suite, and runs Ruff checks on changed Python files.
 
-The workflow runs automated tests and code quality checks to help maintain code reliability and consistency.
+## Project Status
 
-## Contributing
+This is a backend development project. It is not presented as a deployed production service.
 
-Contributions, suggestions, and improvements are welcome.
+## Repository
 
-1. Fork the repository.
-2. Create a feature branch.
-3. Implement your changes.
-4. Add or update tests where appropriate.
-5. Run the test suite and code quality checks.
-6. Submit a pull request describing your changes.
-
-## Project Repository
-
-**GitHub:** https://github.com/ahlami24/restaurant-app
-
----
-
-*Built with FastAPI and PostgreSQL.*
+[View the source code on GitHub](https://github.com/ahlami24/restaurant-app)
